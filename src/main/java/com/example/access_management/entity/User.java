@@ -22,7 +22,7 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;;
+    private Integer id;
 
     public String getName() {
         return name;
@@ -70,7 +70,6 @@ public class User {
                 "name='" + name + '\'' +
                 ", role='" + role + '\'' +
                 ", email='" + email + '\'' +
-                ", password='" + password + '\'' +
                 ", active=" + active +
                 ", id=" + id +
                 '}';
