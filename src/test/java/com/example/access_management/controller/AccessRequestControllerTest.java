@@ -3,11 +3,15 @@ package com.example.access_management.controller;
 import com.example.access_management.entity.AccessRequest;
 import com.example.access_management.security.JwtAuthFilter;
 import com.example.access_management.service.AccessRequestService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.servlet.FilterChain;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -15,25 +19,40 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.access_management.security.SecurityConfig;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+
 @WebMvcTest(controllers = AccessRequestController.class)
+@Import(SecurityConfig.class)
 class AccessRequestControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private AccessRequestService service;
 
-    // Required because SecurityConfig wires JwtAuthFilter as a bean; not exercised in these slice tests.
-    @MockBean
+    // Required because SecurityConfig wires JwtAuthFilter as a bean; not exercised
+    // in these slice tests.
+    @MockitoBean
     private JwtAuthFilter jwtAuthFilter;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        doAnswer(invocation -> {
+            FilterChain chain = invocation.getArgument(2);
+            chain.doFilter(
+                    invocation.getArgument(0),
+                    invocation.getArgument(1));
+            return null;
+        }).when(jwtAuthFilter).doFilter(any(), any(), any());
+    }
 
     @Test
     @WithMockUser(username = "employee@example.com", roles = "USER")
@@ -47,8 +66,9 @@ class AccessRequestControllerTest {
                 """;
 
         mockMvc.perform(post("/api/requests")
-                        .contentType("application/json")
-                        .content(body))
+                .contentType("application/json")
+                .content(body))
+                .andDo(print())
                 .andExpect(status().isCreated());
     }
 
@@ -58,14 +78,15 @@ class AccessRequestControllerTest {
         when(service.findPending()).thenReturn(List.of(new AccessRequest()));
 
         mockMvc.perform(get("/api/requests/pending"))
+                .andDo(print())
                 .andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(username = "employee@example.com", roles = "USER")
     void pending_asRegularUser_isForbidden() throws Exception {
-        // SecurityConfig restricts GET /api/requests/pending to ROLE_ADMIN
         mockMvc.perform(get("/api/requests/pending"))
+                .andDo(print())
                 .andExpect(status().isForbidden());
     }
 
@@ -78,8 +99,8 @@ class AccessRequestControllerTest {
         when(service.approve(eqLong(5L), anyString(), any())).thenReturn(approved);
 
         mockMvc.perform(post("/api/requests/5/approve")
-                        .contentType("application/json")
-                        .content("{\"note\":\"ok\"}"))
+                .contentType("application/json")
+                .content("{\"note\":\"ok\"}"))
                 .andExpect(status().isOk());
     }
 
