@@ -52,6 +52,7 @@ frontend/dist/
 
 # OS files
 .DS_Store
-Thumbs.dbfrontend/tsconfig.tsbuildinfo
+Thumbs.db
 
+# TypeScript build cache
 frontend/tsconfig.tsbuildinfo
