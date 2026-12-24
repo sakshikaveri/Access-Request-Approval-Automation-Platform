@@ -39,7 +39,7 @@ databases:
   - name: accessflow-postgres
     databaseName: accessflow
     user: accessflow
-    plan: 0.1c-256mb
+    plan: free
     region: oregon
     postgresMajorVersion: "17"
     ipAllowList: []
