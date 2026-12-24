@@ -11,7 +11,7 @@ AccessFlow is an enterprise access-management and approval platform for VPN, dat
 - Explicit development-only demo seeding
 
 ## Architecture
-The frontend is a React 19 + TypeScript SPA built with Vite. The API is a Java 17 / Spring Boot 4 modular monolith using Spring Data JPA, MySQL 8.4, and Flyway. Docker Compose runs MySQL, the API, and an Nginx-served frontend.
+The frontend is a React 19 + TypeScript SPA built with Vite. The API is a Java 17 / Spring Boot 4 modular monolith using Spring Data JPA and Flyway. Docker Compose runs MySQL 8.4 locally; Render uses PostgreSQL with a database-specific Flyway migration.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
   API --> Workflow[Workflow Engine]
   API --> JPA[Spring Data JPA]
   Workflow --> SLA[SLA Scheduler]
-  JPA --> DB[(MySQL)]
+  JPA --> DB[(MySQL locally / PostgreSQL on Render)]
 ```
 
 ```mermaid
@@ -109,7 +109,8 @@ Demo seeding requires `SPRING_PROFILES_ACTIVE=dev` and `APP_DEMO_ENABLED=true`. 
 ## Environment variables
 | Variable | Purpose |
 |---|---|
-| `DB_URL` | JDBC MySQL URL |
+| `DB_URL` | JDBC MySQL URL for Docker Compose/local use |
+| `DATABASE_URL` | Render PostgreSQL connection string (provided by the Render Blueprint) |
 | `DB_USERNAME` / `DB_PASSWORD` | Database credentials |
 | `JWT_SECRET` | Long random JWT signing secret |
 | `JWT_EXPIRATION_MS` | Token lifetime |
@@ -148,10 +149,10 @@ npm run lint
 npm run build
 ```
 
-The H2 test profile disables Flyway; validate migration SQL against MySQL 8.4 before release. The security-related test suite requires a separate authorized review and was not part of this execution.
+The H2 test profile disables Flyway; validate the MySQL migration against MySQL 8.4 and the Render migration against PostgreSQL before release. The security-related test suite requires a separate authorized review and was not part of this execution.
 
 ## Deployment
-Use a managed MySQL instance and set environment variables. Deploy the backend as a Render web service with the root Dockerfile. Deploy `frontend/` to Vercel or a static host; set `VITE_API_URL` to the backend origin. Production must use `SPRING_PROFILES_ACTIVE=prod`, `APP_DEMO_ENABLED=false`, HTTPS CORS and a strong JWT secret.
+Render deployment configuration and exact dashboard steps are in [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md). The root `render.yaml` defines the backend, static frontend, PostgreSQL database, and non-secret environment wiring.
 
 Production deployment is not verified by the local Compose setup. Review [security review notes](docs/SECURITY_REVIEW_NOTES.md) before exposing any service publicly.
 
