@@ -22,7 +22,7 @@ services:
       DB_USERNAME: accessflow
       DB_PASSWORD: accessflow
       JWT_SECRET: local-development-only-change-this-secret-before-deployment
-      APP_DEMO_ENABLED: "true"
+      APP_DEMO_ENABLED: "${APP_DEMO_ENABLED:-false}"
     ports: ["8081:8080"]
     depends_on:
       mysql:

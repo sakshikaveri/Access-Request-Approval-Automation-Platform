@@ -11,6 +11,8 @@ AccessFlow is an enterprise access-management and approval platform for VPN, dat
 - Explicit development-only demo seeding
 
 ## Architecture
+The frontend is a React 19 + TypeScript SPA built with Vite. The API is a Java 17 / Spring Boot 4 modular monolith using Spring Data JPA, MySQL 8.4, and Flyway. Docker Compose runs MySQL, the API, and an Nginx-served frontend.
+
 ```mermaid
 flowchart LR
   Browser[React SPA] -->|JWT| API[Spring Boot API]
@@ -66,12 +68,29 @@ Frontend: `http://localhost:5173`. API calls proxy to port 8080.
 ```bash
 docker compose up --build
 ```
-Open `http://localhost:5173`. Compose enables demo data explicitly only in its dev profile.
+Open `http://localhost:5173`; the API is also published at `http://localhost:8081`. Demo seeding is off by default. Set `APP_DEMO_ENABLED=true` only when using a disposable development database.
 
-Stop and remove local containers and volumes:
+### Database and migrations
+MySQL data is stored in the Compose named volume `mysql_data`. A new empty database is initialized by Flyway migration `V1__accessflow_schema.sql`. Flyway records the migration in `flyway_schema_history`; later starts do not rerun it. Hibernate uses `ddl-auto=validate` and will fail startup on schema drift instead of silently changing tables.
+
+For a pre-existing, populated schema without Flyway history, `baseline-on-migrate=true` with baseline version `1` records a baseline and does not execute V1. Before enabling the application against that database, verify all eight tables and their columns, indexes, and foreign keys match V1. Baseline does not repair or reconcile a mismatched schema. Take and verify a backup before the first startup that may baseline the database:
+
 ```bash
-docker compose down -v
+set -eu
+backup="accessflow-$(date +%Y%m%d-%H%M%S).sql"
+mysqldump --single-transaction --routines --triggers \
+  -h "${MYSQLHOST:-localhost}" -P "${MYSQLPORT:-3306}" \
+  -u "${DB_USERNAME:-accessflow}" -p accessflow > "$backup"
+test -s "$backup"
 ```
+
+The `-p` option prompts for the database password. Keep the backup outside the repository and verify it using your normal restore-validation procedure before proceeding. Never point Compose at a production-like database until its target, schema, and backup have been confirmed.
+
+Stop and remove the Compose containers while retaining database records:
+```bash
+docker compose down
+```
+Do not add `-v` or manually remove `mysql_data` when the database must be preserved.
 
 ## Demo accounts
 Development-only, fictional accounts. Password: `Demo123!`
@@ -129,7 +148,11 @@ npm run lint
 npm run build
 ```
 
+The H2 test profile disables Flyway; validate migration SQL against MySQL 8.4 before release. The security-related test suite requires a separate authorized review and was not part of this execution.
+
 ## Deployment
 Use a managed MySQL instance and set environment variables. Deploy the backend as a Render web service with the root Dockerfile. Deploy `frontend/` to Vercel or a static host; set `VITE_API_URL` to the backend origin. Production must use `SPRING_PROFILES_ACTIVE=prod`, `APP_DEMO_ENABLED=false`, HTTPS CORS and a strong JWT secret.
+
+Production deployment is not verified by the local Compose setup. Review [security review notes](docs/SECURITY_REVIEW_NOTES.md) before exposing any service publicly.
 
 See `.env.example` for placeholders.
