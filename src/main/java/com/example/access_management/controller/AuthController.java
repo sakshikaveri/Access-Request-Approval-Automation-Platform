@@ -57,13 +57,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
 
-        User user = userRepository.findByEmailIgnoreCase(request.getEmail())
-                .orElse(null);
-
-        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Invalid email or password");
-        }
+    User user = userRepository.findByEmailIgnoreCase(request.getEmail())
+            .orElse(null);
+    
+    if (user == null
+            || !passwordEncoder.matches(request.getPassword(), user.getPassword())
+            || !user.isActive()) {
+            
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body("Invalid email or password");
+    }
 
         String token = jwtService.generateToken(user.getEmail(), user.getRole());
         auditLogRepository.save(new AuditLog("USER_LOGIN", user.getEmail(), null, "Successful login"));
