@@ -1,4 +1,5 @@
 package com.example.access_management.repository;
+
 import com.example.access_management.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 

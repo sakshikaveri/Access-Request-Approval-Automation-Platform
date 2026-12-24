@@ -45,6 +45,8 @@ public class AuthController {
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole("ROLE_USER");
+        user.setActive(true);
+        user.setDepartment("GENERAL");
 
         userRepository.save(user);
         auditLogRepository.save(new AuditLog("USER_SIGNUP", user.getEmail(), null, "New user registered"));
